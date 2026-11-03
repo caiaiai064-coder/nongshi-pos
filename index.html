@@ -32,6 +32,8 @@ header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.05em}
 .sync.wait{background:#fbefd9}.sync.wait .dot{background:var(--amber)}
 .sync.err{background:#f6dcd6}.sync.err .dot{background:var(--red)}
 .hbtn{padding:10px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:16px}
+.hbtn:disabled{opacity:.4}
+.hbtn.held{background:#fbefd9;border-color:var(--amber);font-weight:700}
 main{display:grid;grid-template-columns:1fr 360px;min-height:0}
 .left{display:flex;flex-direction:column;min-height:0}
 .tabs{display:flex;gap:8px;padding:12px 16px;overflow-x:auto;border-bottom:1px solid var(--line)}
@@ -59,7 +61,7 @@ main{display:grid;grid-template-columns:1fr 360px;min-height:0}
 .pay{padding:18px 4px;border-radius:14px;background:var(--green);color:#fff;font-size:18px;font-weight:700}
 .pay:disabled{opacity:.35}
 .foot{display:flex;gap:8px;padding:0 16px 16px}
-.foot .hbtn{flex:1}
+.foot .hbtn{flex:1;padding:12px 4px;white-space:nowrap}
 .ov{position:fixed;inset:0;background:rgba(30,28,22,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
 .ov.show{display:flex}
 .modal{background:var(--panel);border-radius:20px;width:min(520px,100%);max-height:92vh;overflow:auto;padding:22px}
@@ -85,6 +87,8 @@ td.n,th.n{text-align:right}
 .ord.void{opacity:.45;text-decoration:line-through}
 .ord .top{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:16px}
 .ord button{padding:8px 12px;border-radius:10px;background:#f6dcd6;color:var(--red);font-size:15px;text-decoration:none}
+.ord button.get{background:var(--green-soft);color:var(--green);font-weight:700}
+.ord .btns{display:flex;gap:8px}
 label.f{display:block;margin:12px 0 4px;color:var(--mute);font-size:15px}
 input.t{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);font-size:17px;background:#fff}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 22px;border-radius:14px;
@@ -102,6 +106,7 @@ input.t{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);
   <header>
     <h1>農食小站</h1>
     <button class="sync" id="sync"><span class="dot"></span><span id="syncText">尚未設定</span></button>
+    <button class="hbtn" id="btnHeld" hidden>📋 暫存單 <b id="heldN">0</b></button>
     <button class="hbtn" id="btnToday">今日紀錄</button>
     <button class="hbtn" id="btnSet">⚙ 設定</button>
   </header>
@@ -121,6 +126,7 @@ input.t{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);
       <div class="foot">
         <button class="hbtn" id="btnClear">清空</button>
         <button class="hbtn" id="btnUndo">刪除上一筆</button>
+        <button class="hbtn" id="btnHold">⏸ 暫存</button>
       </div>
     </aside>
   </main>
@@ -167,7 +173,8 @@ function pruneLog(){
 }
 pruneLog();
 let cart  = [];
-let tab   = store.get('tab',null);
+let held  = store.get('held',[]);    // 暫存單（客人先去逛、還沒結帳），只存在這台平板，不會上傳
+let tab  = store.get('tab',null);
 let syncState = {busy:false,err:'',last:store.get('lastSync',null)};
 
 const $ = s=>document.querySelector(s);
@@ -212,6 +219,7 @@ function renderCart(){
     :'<p class="empty">點左邊的品項加入</p>';
   $('#total').textContent=money(cartTotal());
   document.querySelectorAll('.pay').forEach(b=>b.disabled=!cart.length);
+  paintHeld();
 }
 $('#cart').onclick=e=>{
   const b=e.target.closest('button'); if(!b) return;
@@ -221,6 +229,54 @@ $('#cart').onclick=e=>{
   renderCart();
 };
 $('#btnClear').onclick=()=>{ if(cart.length) confirmModal('清空購物車？','還沒結帳的品項會全部移除。','清空',()=>{cart=[];renderCart();},true); };
+
+/* ── 暫存單：客人先去逛、等等再回來加購結帳 ── */
+const linesTotal = ls=>ls.reduce((a,c)=>a+lineAmount(c),0);
+const linesSummary = ls=>ls.map(l=>esc(l.name)+(l.price===null?'':' ×'+l.qty)).join('、');
+function paintHeld(){
+  const b=$('#btnHeld'); b.hidden=!held.length; b.classList.toggle('held',held.length>0);
+  $('#heldN').textContent=held.length; $('#btnHold').disabled=!cart.length;
+}
+function holdCart(note){
+  held.push({id:Date.now()+'-'+rid(),ts:Date.now(),note:note||'',cart:JSON.parse(JSON.stringify(cart))});
+  if(!store.set('held',held)){ held.pop(); return false; }
+  cart=[]; renderCart(); return true;
+}
+$('#btnHold').onclick=()=>{
+  if(!cart.length) return toast('購物車是空的');
+  openModal(`<h2>暫存這筆 ${money(cartTotal())}</h2><p class="hint">${linesSummary(cart)}<br>客人回來後，按上方「📋 暫存單」取回，可以繼續加購再結帳。</p>
+    <label class="f">備註（可不填，例如：紅衣阿姨）</label><input class="t" id="hNote" maxlength="20" autocomplete="off">
+    <div class="row2"><button class="no" id="mNo">取消</button><button class="ok" id="mOk">⏸ 暫存</button></div>`);
+  const go=()=>{ const n=$('#hNote').value.trim(); closeModal(); if(holdCart(n)) toast('⏸ 已暫存'+(n?'（'+n+'）':'')+'，可以先幫下一位結帳'); };
+  $('#mNo').onclick=closeModal; $('#mOk').onclick=go;
+  $('#hNote').onkeydown=e=>{ if(e.key==='Enter') go(); };
+};
+function takeBack(h){
+  held=held.filter(x=>x.id!==h.id);
+  if(cart.length) held.push({id:Date.now()+'-'+rid(),ts:Date.now(),note:'',cart:JSON.parse(JSON.stringify(cart))});
+  store.set('held',held);
+  cart=h.cart; renderCart();
+  toast('✔ 已取回'+(h.note?'（'+h.note+'）':'')+'，可以繼續加購再結帳');
+}
+function heldList(){
+  if(!held.length){ closeModal(); return; }
+  openModal(`<h2>暫存單（${held.length} 筆）</h2><p class="hint">還沒結帳、不會記進帳本。客人回來按「取回」，加購後照平常結帳。</p>
+    ${held.map(h=>`<div class="ord"><div class="top"><span>${hm(new Date(h.ts))}${h.note?'・'+esc(h.note):''}・${money(linesTotal(h.cart))}</span>
+      <span class="btns"><button class="get" data-get="${esc(h.id)}">取回</button><button data-rm="${esc(h.id)}">刪除</button></span></div>${linesSummary(h.cart)}</div>`).join('')}
+    <div class="row2"><button class="no" id="mNo">關閉</button></div>`);
+  $('#mNo').onclick=closeModal;
+  $('#modal').querySelectorAll('[data-get]').forEach(b=>b.onclick=()=>{
+    const h=held.find(x=>x.id===b.dataset.get); if(!h) return;
+    if(cart.length) confirmModal('購物車裡還有一筆',`目前這筆（${money(cartTotal())}）會先自動暫存起來，再取回${h.note?'「'+esc(h.note)+'」':'這筆'}（${money(linesTotal(h.cart))}）。`,'對調',()=>takeBack(h));
+    else { closeModal(); takeBack(h); }
+  });
+  $('#modal').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{
+    const h=held.find(x=>x.id===b.dataset.rm); if(!h) return;
+    confirmModal('刪除這筆暫存單？',`${hm(new Date(h.ts))}${h.note?'・'+esc(h.note):''}｜<b>${money(linesTotal(h.cart))}</b><br>${linesSummary(h.cart)}`,'刪除',
+      ()=>{ held=held.filter(x=>x.id!==h.id); store.set('held',held); paintHeld(); heldList(); toast('已刪除暫存單'); },true);
+  });
+}
+$('#btnHeld').onclick=heldList;
 
 /* ── 彈窗 ── */
 function openModal(html){ $('#modal').innerHTML=html; $('#ov').classList.add('show'); }
