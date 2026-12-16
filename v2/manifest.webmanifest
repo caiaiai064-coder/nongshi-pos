@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "她取蜜 農食小站收銀",
-  "short_name": "她取蜜小站",
+  "name": "農食小站收銀",
+  "short_name": "農食小站",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

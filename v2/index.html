@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>她取蜜 農食小站收銀</title>
+<title>農食小站收銀</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="她取蜜小站">
+<meta name="apple-mobile-web-app-title" content="農食小站">
 <meta name="theme-color" content="#f6f3ec">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -95,6 +95,26 @@ input.t{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:14px 22px;border-radius:14px;
   font-size:17px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
+/* 進貨頁 */
+.modal.wide{width:min(980px,100%);height:92vh;display:flex;flex-direction:column;padding:18px 20px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.seg button{padding:12px 16px;border-radius:12px;background:var(--bg);border:2px solid var(--line);font-size:16px}
+.seg button.on{border-color:var(--green);color:var(--green);font-weight:700;background:var(--green-soft)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.chips button{padding:10px 14px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:16px}
+.chips button.on{background:var(--green);color:#fff;border-color:var(--green);font-weight:700}
+.stbody{flex:1;overflow-y:auto;min-height:0;padding-right:4px}
+.srow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.srow .nm{font-size:17px;font-weight:600}.srow .nm small{display:block;color:var(--mute);font-weight:400;font-size:14px}
+.step{display:flex;align-items:center;gap:6px}
+.step input{width:72px;text-align:center;padding:10px 4px;border-radius:10px;border:1px solid var(--line);font-size:19px;font-weight:700;background:#fff}
+.frm{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.frm .full{grid-column:1/-1}
+.warn{background:#fbefd9;border-radius:12px;padding:10px 14px;font-size:15px;margin:8px 0}
+.stfoot{display:flex;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.stfoot button{flex:1;padding:16px;border-radius:14px;font-size:18px;font-weight:700}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 4px}
+.kv div{background:var(--bg);border-radius:12px;padding:10px 12px}.kv small{display:block;color:var(--mute);font-size:13px}.kv b{font-size:22px}
 @media (max-width:820px){main{grid-template-columns:minmax(0,1fr) 300px}.grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 @media (orientation:portrait) and (max-width:900px){
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto}
@@ -105,9 +125,10 @@ input.t{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);
 <body>
 <div class="app">
   <header>
-    <h1>她取蜜 農食小站</h1>
+    <h1>農食小站</h1>
     <button class="sync" id="sync"><span class="dot"></span><span id="syncText">尚未設定</span></button>
     <button class="hbtn" id="btnHeld" hidden>📋 暫存單 <b id="heldN">0</b></button>
+    <button class="hbtn" id="btnStock">📦 進貨</button>
     <button class="hbtn" id="btnToday">今日紀錄</button>
     <button class="hbtn" id="btnSet">⚙ 設定</button>
   </header>
@@ -138,7 +159,7 @@ input.t{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);
 <script>
 'use strict';
 /* ── 預設菜單：還沒連上試算表前先用這份，連上後以試算表「品項設定」為準 ── */
-const DEFAULT_MENU = [{"group":"她取蜜","name":"蜜茶","owner":"她取蜜","mode":"自營","price":60,"rate":null},{"group":"她取蜜","name":"蜂蜜（大）","owner":"她取蜜","mode":"自營","price":700,"rate":null},{"group":"她取蜜","name":"蜂蜜（中）","owner":"她取蜜","mode":"自營","price":480,"rate":null},{"group":"她取蜜","name":"蜂蜜（小）","owner":"她取蜜","mode":"自營","price":150,"rate":null},{"group":"她取蜜","name":"蜂蜜隨身包","owner":"她取蜜","mode":"自營","price":20,"rate":null},{"group":"她取蜜","name":"蜂蜜氣泡酒","owner":"她取蜜","mode":"自營","price":180,"rate":null},{"group":"她取蜜","name":"棒棒糖","owner":"她取蜜","mode":"自營","price":50,"rate":null},{"group":"她取蜜","name":"鬆餅","owner":"她取蜜","mode":"自營","price":70,"rate":null},{"group":"她取蜜","name":"護唇膏","owner":"她取蜜","mode":"自營","price":150,"rate":null},{"group":"她取蜜","name":"折扣5元","owner":"她取蜜","mode":"自營","price":-5,"rate":null},{"group":"她取蜜","name":"折扣10元","owner":"她取蜜","mode":"自營","price":-10,"rate":null},{"group":"她取蜜","name":"大瓶蜂蜜9折","owner":"她取蜜","mode":"自營","price":-70,"rate":null},{"group":"她取蜜","name":"中瓶蜂蜜9折","owner":"她取蜜","mode":"自營","price":-48,"rate":null},{"group":"她取蜜","name":"150元蜂蜜產品9折","owner":"她取蜜","mode":"自營","price":-15,"rate":null},{"group":"她取蜜","name":"搖蜜體驗","owner":"她取蜜","mode":"自營","price":100,"rate":null},{"group":"菜轎","name":"友善萵苣","owner":"菜轎","mode":"寄售","price":120,"rate":null},{"group":"菜轎","name":"生菜沙拉","owner":"菜轎","mode":"寄售","price":65,"rate":null},{"group":"菜轎","name":"黃瓜檸檬水","owner":"菜轎","mode":"寄售","price":60,"rate":null},{"group":"菜轎","name":"黃瓜檸檬水 續杯","owner":"菜轎","mode":"寄售","price":40,"rate":null},{"group":"菜轎","name":"文心蘭","owner":"菜轎","mode":"寄售","price":80,"rate":null},{"group":"菜轎","name":"涼拌黃瓜","owner":"菜轎","mode":"寄售","price":40,"rate":null},{"group":"菜轎","name":"飲品加愛玉","owner":"菜轎","mode":"寄售","price":10,"rate":null},{"group":"菜轎","name":"折扣5元","owner":"菜轎","mode":"寄售","price":-5,"rate":null},{"group":"小甜心","name":"小甜心 2入/組","owner":"小甜心","mode":"寄售","price":250,"rate":0.3},{"group":"小甜心","name":"小甜心 3入/組","owner":"小甜心","mode":"寄售","price":380,"rate":0.3},{"group":"小甜心","name":"小甜心 1入","owner":"小甜心","mode":"寄售","price":150,"rate":0.3},{"group":"小甜心","name":"香料薑汁糖漿","owner":"小甜心","mode":"寄售","price":250,"rate":0.3},{"group":"枻心福田","name":"無糖米香","owner":"枻心福田","mode":"寄售","price":80,"rate":0.2},{"group":"枻心福田","name":"麥芽甜米香","owner":"枻心福田","mode":"寄售","price":150,"rate":0.2},{"group":"枻心福田","name":"野薑花甜米香","owner":"枻心福田","mode":"寄售","price":180,"rate":0.2},{"group":"枻心福田","name":"麻辣甜米香","owner":"枻心福田","mode":"寄售","price":180,"rate":0.2},{"group":"枻心福田","name":"米糠粉","owner":"枻心福田","mode":"寄售","price":150,"rate":0.2},{"group":"枻心福田","name":"米糠皂","owner":"枻心福田","mode":"寄售","price":250,"rate":0.2},{"group":"枻心福田","name":"米餅乾禮盒","owner":"枻心福田","mode":"寄售","price":250,"rate":0.2},{"group":"枻心福田","name":"糙米粉","owner":"枻心福田","mode":"寄售","price":180,"rate":0.2},{"group":"枻心福田","name":"蔬菜煎餅粉","owner":"枻心福田","mode":"寄售","price":200,"rate":0.2},{"group":"枻心福田","name":"黑（糯）米","owner":"枻心福田","mode":"寄售","price":120,"rate":0.2},{"group":"枻心福田","name":"糙米麩","owner":"枻心福田","mode":"寄售","price":160,"rate":0.2},{"group":"枻心福田","name":"餅乾單包裝","owner":"枻心福田","mode":"寄售","price":10,"rate":0.2},{"group":"枻心福田","name":"洛神乾","owner":"枻心福田","mode":"寄售","price":150,"rate":0.2},{"group":"芭樂","name":"紅心芭樂原汁","owner":"芭樂生產者","mode":"寄售","price":100,"rate":null},{"group":"芭樂","name":"紅心芭樂現喝","owner":"芭樂生產者","mode":"寄售","price":80,"rate":null},{"group":"芭樂","name":"切芭樂","owner":"芭樂生產者","mode":"寄售","price":50,"rate":null},{"group":"鮮果秤重","name":"酪梨","owner":"她取蜜","mode":"自營","price":null,"rate":null},{"group":"鮮果秤重","name":"紅心芭樂","owner":"她取蜜","mode":"自營","price":null,"rate":null},{"group":"鮮果秤重","name":"帝王芭樂","owner":"她取蜜","mode":"自營","price":null,"rate":null},{"group":"鮮果秤重","name":"大白柚","owner":"她取蜜","mode":"自營","price":null,"rate":null},{"group":"鮮果包裝","name":"黃檸檬","owner":"她取蜜","mode":"自營","price":20,"rate":null},{"group":"鮮果包裝","name":"小黃瓜","owner":"她取蜜","mode":"自營","price":50,"rate":null},{"group":"鮮果包裝","name":"櫛瓜","owner":"她取蜜","mode":"自營","price":55,"rate":null},{"group":"鮮果包裝","name":"礦泉水","owner":"她取蜜","mode":"自營","price":15,"rate":null},{"group":"鮮果包裝","name":"結冰水","owner":"她取蜜","mode":"自營","price":20,"rate":null},{"group":"鮮果包裝","name":"煎櫛瓜","owner":"她取蜜","mode":"自營","price":50,"rate":null},{"group":"鮮果包裝","name":"老盧蔬菜","owner":"她取蜜","mode":"自營","price":50,"rate":null},{"group":"鮮果包裝","name":"酪梨布丁牛奶","owner":"她取蜜","mode":"自營","price":100,"rate":null},{"group":"鮮果包裝","name":"蜂蜜鮮奶","owner":"她取蜜","mode":"自營","price":80,"rate":null},{"group":"鮮果包裝","name":"紅心芭樂鮮奶","owner":"她取蜜","mode":"自營","price":100,"rate":null},{"group":"鮮果包裝","name":"馬卡龍西瓜","owner":"她取蜜","mode":"自營","price":150,"rate":null},{"group":"鮮果包裝","name":"源有鮮奶","owner":"她取蜜","mode":"自營","price":100,"rate":null},{"group":"鮮果包裝","name":"鮮奶一杯","owner":"她取蜜","mode":"自營","price":60,"rate":null},{"group":"鮮果包裝","name":"米蛋捲單個","owner":"她取蜜","mode":"自營","price":45,"rate":null},{"group":"鮮果包裝","name":"米蛋捲禮盒","owner":"她取蜜","mode":"自營","price":500,"rate":null},{"group":"鮮果包裝","name":"霜淇淋","owner":"她取蜜","mode":"自營","price":120,"rate":null},{"group":"鮮果包裝","name":"折扣5元","owner":"她取蜜","mode":"自營","price":-5,"rate":null},{"group":"鮮果包裝","name":"折扣20元","owner":"她取蜜","mode":"自營","price":-20,"rate":null},{"group":"鮮果包裝","name":"折扣50元","owner":"她取蜜","mode":"自營","price":-50,"rate":null},{"group":"鮮果包裝","name":"水果拼盤","owner":"她取蜜","mode":"自營","price":100,"rate":null},{"group":"鮮果包裝","name":"酪梨冰淇淋","owner":"她取蜜","mode":"自營","price":80,"rate":null},{"group":"鮮果包裝","name":"烏魚子","owner":"她取蜜","mode":"自營","price":750,"rate":null},{"group":"鮮果包裝","name":"烏魚腱","owner":"她取蜜","mode":"自營","price":750,"rate":null},{"group":"鮮果包裝","name":"龍膽石斑即食粥","owner":"她取蜜","mode":"自營","price":85,"rate":null},{"group":"鮮果包裝","name":"味噌湯","owner":"她取蜜","mode":"自營","price":85,"rate":null},{"group":"鮮果包裝","name":"牛奶濃湯","owner":"她取蜜","mode":"自營","price":50,"rate":null},{"group":"善糧不二","name":"蔬菜風味鹽","owner":"善糧不二","mode":"寄售","price":350,"rate":0.142857},{"group":"善糧不二","name":"高麗菜乾","owner":"善糧不二","mode":"寄售","price":150,"rate":0},{"group":"善糧不二","name":"環保袋","owner":"善糧不二","mode":"寄售","price":480,"rate":0},{"group":"悠綠客","name":"檸檬爆米花","owner":"悠綠客","mode":"寄售","price":120,"rate":0.5},{"group":"悠綠客","name":"檸檬冷凍片","owner":"悠綠客","mode":"寄售","price":150,"rate":0.466667},{"group":"悠綠客","name":"冷凍檸檬汁","owner":"悠綠客","mode":"寄售","price":200,"rate":0.5},{"group":"皇佳羊","name":"羊奶","owner":"皇佳羊","mode":"寄售","price":45,"rate":0.3},{"group":"皇佳羊","name":"羊乳片","owner":"皇佳羊","mode":"寄售","price":200,"rate":0.3},{"group":"皇佳羊","name":"冷凍藥膳羊肉爐","owner":"皇佳羊","mode":"寄售","price":800,"rate":0.3},{"group":"皇佳羊","name":"羊奶9折","owner":"皇佳羊","mode":"寄售","price":-5,"rate":1},{"group":"皇佳羊","name":"羊乳片9折","owner":"皇佳羊","mode":"寄售","price":-20,"rate":1},{"group":"皇佳羊","name":"羊肉爐9折","owner":"皇佳羊","mode":"寄售","price":-80,"rate":1},{"group":"皇佳羊","name":"加蜂蜜","owner":"她取蜜","mode":"自營","price":10,"rate":null},{"group":"藍莓甜","name":"藍莓果醬","owner":"藍莓甜","mode":"寄售","price":150,"rate":0.3333},{"group":"儂蒂香草","name":"香草黑糖","owner":"儂蒂香草","mode":"寄售","price":150,"rate":0.3333},{"group":"儂蒂香草","name":"香草莢","owner":"儂蒂香草","mode":"寄售","price":150,"rate":0.3333},{"group":"島牧拾草","name":"果乾系列","owner":"島牧拾草","mode":"寄售","price":120,"rate":0.2},{"group":"島牧拾草","name":"探索包系列","owner":"島牧拾草","mode":"寄售","price":180,"rate":0.2},{"group":"島牧拾草","name":"磨牙系列","owner":"島牧拾草","mode":"寄售","price":180,"rate":0.2},{"group":"島牧拾草","name":"貼紙","owner":"島牧拾草","mode":"寄售","price":40,"rate":0.2}];
+const DEFAULT_MENU = [{"group":"蜂蜜","name":"蜂蜜（大）","owner":"她取蜜","mode":"寄售","price":700,"rate":0.25,"cost":null,"track":true},{"group":"蜂蜜","name":"蜂蜜（中）","owner":"她取蜜","mode":"寄售","price":480,"rate":0.25,"cost":null,"track":true},{"group":"蜂蜜","name":"蜂蜜（小）","owner":"她取蜜","mode":"寄售","price":150,"rate":0.25,"cost":null,"track":true},{"group":"蜂蜜","name":"蜂蜜隨身包","owner":"她取蜜","mode":"寄售","price":20,"rate":0.25,"cost":null,"track":true},{"group":"蜂蜜","name":"棒棒糖","owner":"她取蜜","mode":"寄售","price":50,"rate":0.25,"cost":null,"track":true},{"group":"蜂蜜","name":"護唇膏","owner":"她取蜜","mode":"寄售","price":150,"rate":0.25,"cost":null,"track":true},{"group":"蜂蜜","name":"搖蜜體驗","owner":"她取蜜","mode":"寄售","price":100,"rate":0.25,"cost":null,"track":false},{"group":"飲品","name":"蜜茶","owner":"農食小站","mode":"自營","price":60,"rate":null,"cost":null,"track":false},{"group":"飲品","name":"蜂蜜氣泡酒","owner":"她取蜜","mode":"寄售","price":180,"rate":0.25,"cost":null,"track":true},{"group":"飲品","name":"黃瓜檸檬水","owner":"菜轎","mode":"寄售","price":60,"rate":0.25,"cost":null,"track":false},{"group":"飲品","name":"黃瓜檸檬水 續杯","owner":"菜轎","mode":"寄售","price":40,"rate":0.25,"cost":null,"track":false},{"group":"飲品","name":"飲品加愛玉","owner":"菜轎","mode":"寄售","price":10,"rate":0.25,"cost":null,"track":false},{"group":"飲品","name":"紅心芭樂原汁","owner":"陳啓明","mode":"寄售","price":100,"rate":0.6,"cost":null,"track":true},{"group":"飲品","name":"紅心芭樂現喝","owner":"陳啓明","mode":"寄售","price":80,"rate":0.6,"cost":null,"track":false},{"group":"飲品","name":"礦泉水","owner":"農食小站","mode":"自營","price":15,"rate":null,"cost":null,"track":true},{"group":"飲品","name":"結冰水","owner":"農食小站","mode":"自營","price":20,"rate":null,"cost":null,"track":true},{"group":"飲品","name":"酪梨布丁牛奶","owner":"農食小站","mode":"自營","price":100,"rate":null,"cost":null,"track":false},{"group":"飲品","name":"蜂蜜鮮奶","owner":"農食小站","mode":"自營","price":80,"rate":null,"cost":null,"track":false},{"group":"飲品","name":"紅心芭樂鮮奶","owner":"農食小站","mode":"自營","price":100,"rate":null,"cost":null,"track":false},{"group":"飲品","name":"源有鮮奶","owner":"農食小站","mode":"自營","price":100,"rate":null,"cost":null,"track":true},{"group":"飲品","name":"鮮奶一杯","owner":"農食小站","mode":"自營","price":60,"rate":null,"cost":null,"track":false},{"group":"飲品","name":"冷凍檸檬汁","owner":"悠綠客","mode":"寄售","price":200,"rate":0.5,"cost":null,"track":true},{"group":"飲品","name":"羊奶","owner":"皇佳羊","mode":"寄售","price":45,"rate":0.3,"cost":null,"track":true},{"group":"飲品","name":"加蜂蜜","owner":"農食小站","mode":"自營","price":10,"rate":null,"cost":null,"track":false},{"group":"輕食","name":"生菜沙拉","owner":"菜轎","mode":"寄售","price":65,"rate":0.25,"cost":null,"track":false},{"group":"輕食","name":"涼拌黃瓜","owner":"菜轎","mode":"寄售","price":40,"rate":0.25,"cost":null,"track":false},{"group":"輕食","name":"煎櫛瓜","owner":"農食小站","mode":"自營","price":50,"rate":null,"cost":null,"track":false},{"group":"輕食","name":"龍膽石斑即食粥","owner":"農食小站","mode":"自營","price":85,"rate":null,"cost":null,"track":false},{"group":"輕食","name":"味噌湯","owner":"農食小站","mode":"自營","price":85,"rate":null,"cost":null,"track":false},{"group":"輕食","name":"牛奶濃湯","owner":"農食小站","mode":"自營","price":50,"rate":null,"cost":null,"track":false},{"group":"甜點","name":"鬆餅","owner":"農食小站","mode":"自營","price":70,"rate":null,"cost":null,"track":false},{"group":"甜點","name":"切芭樂","owner":"陳啓明","mode":"寄售","price":50,"rate":0.6,"cost":null,"track":false},{"group":"甜點","name":"霜淇淋","owner":"農食小站","mode":"自營","price":120,"rate":null,"cost":null,"track":false},{"group":"甜點","name":"水果拼盤","owner":"農食小站","mode":"自營","price":100,"rate":null,"cost":null,"track":false},{"group":"甜點","name":"酪梨冰淇淋","owner":"農食小站","mode":"自營","price":80,"rate":null,"cost":null,"track":false},{"group":"甜點","name":"檸檬爆米花","owner":"悠綠客","mode":"寄售","price":120,"rate":0.5,"cost":null,"track":true},{"group":"鮮果秤重","name":"酪梨","owner":"農食小站","mode":"自營","price":null,"rate":null,"cost":null,"track":false},{"group":"鮮果秤重","name":"紅心芭樂","owner":"農食小站","mode":"自營","price":null,"rate":null,"cost":null,"track":false},{"group":"鮮果秤重","name":"帝王芭樂","owner":"農食小站","mode":"自營","price":null,"rate":null,"cost":null,"track":false},{"group":"鮮果秤重","name":"大白柚","owner":"農食小站","mode":"自營","price":null,"rate":null,"cost":null,"track":false},{"group":"蔬果・花","name":"友善萵苣","owner":"菜轎","mode":"寄售","price":120,"rate":0.25,"cost":null,"track":true},{"group":"蔬果・花","name":"文心蘭","owner":"菜轎","mode":"寄售","price":80,"rate":0.25,"cost":null,"track":true},{"group":"蔬果・花","name":"黃檸檬","owner":"農食小站","mode":"自營","price":20,"rate":null,"cost":null,"track":false},{"group":"蔬果・花","name":"小黃瓜","owner":"農食小站","mode":"自營","price":50,"rate":null,"cost":null,"track":false},{"group":"蔬果・花","name":"櫛瓜","owner":"農食小站","mode":"自營","price":55,"rate":null,"cost":null,"track":false},{"group":"蔬果・花","name":"老盧蔬菜","owner":"農食小站","mode":"自營","price":50,"rate":null,"cost":null,"track":false},{"group":"蔬果・花","name":"馬卡龍西瓜","owner":"農食小站","mode":"自營","price":150,"rate":null,"cost":null,"track":false},{"group":"米製品","name":"無糖米香","owner":"枻心福田","mode":"寄售","price":80,"rate":0.2,"cost":null,"track":true},{"group":"米製品","name":"麥芽甜米香","owner":"枻心福田","mode":"寄售","price":150,"rate":0.2,"cost":null,"track":true},{"group":"米製品","name":"野薑花甜米香","owner":"枻心福田","mode":"寄售","price":180,"rate":0.2,"cost":null,"track":true},{"group":"米製品","name":"麻辣甜米香","owner":"枻心福田","mode":"寄售","price":180,"rate":0.2,"cost":null,"track":true},{"group":"米製品","name":"米糠粉","owner":"枻心福田","mode":"寄售","price":150,"rate":0.2,"cost":null,"track":true},{"group":"米製品","name":"米餅乾禮盒","owner":"枻心福田","mode":"寄售","price":250,"rate":0.2,"cost":null,"track":true},{"group":"米製品","name":"糙米粉","owner":"枻心福田","mode":"寄售","price":180,"rate":0.2,"cost":null,"track":true},{"group":"米製品","name":"蔬菜煎餅粉","owner":"枻心福田","mode":"寄售","price":200,"rate":0.2,"cost":null,"track":true},{"group":"米製品","name":"黑（糯）米","owner":"枻心福田","mode":"寄售","price":120,"rate":0.2,"cost":null,"track":true},{"group":"米製品","name":"糙米麩","owner":"枻心福田","mode":"寄售","price":160,"rate":0.2,"cost":null,"track":true},{"group":"米製品","name":"餅乾單包裝","owner":"枻心福田","mode":"寄售","price":10,"rate":0.2,"cost":null,"track":true},{"group":"米製品","name":"米蛋捲單個","owner":"農食小站","mode":"自營","price":45,"rate":null,"cost":null,"track":true},{"group":"米製品","name":"米蛋捲禮盒","owner":"農食小站","mode":"自營","price":500,"rate":null,"cost":null,"track":true},{"group":"果醬・調味","name":"小甜心果醬 2入/組","owner":"小甜心","mode":"寄售","price":250,"rate":0.3,"cost":null,"track":true},{"group":"果醬・調味","name":"小甜心果醬 3入/組","owner":"小甜心","mode":"寄售","price":380,"rate":0.3,"cost":null,"track":true},{"group":"果醬・調味","name":"小甜心果醬 1入","owner":"小甜心","mode":"寄售","price":150,"rate":0.3,"cost":null,"track":true},{"group":"果醬・調味","name":"香料薑汁糖漿","owner":"小甜心","mode":"寄售","price":250,"rate":0.3,"cost":null,"track":true},{"group":"果醬・調味","name":"蔬菜風味鹽","owner":"善糧不二","mode":"寄售","price":350,"rate":0.142857,"cost":null,"track":true},{"group":"果醬・調味","name":"藍莓果醬","owner":"藍莓甜","mode":"寄售","price":150,"rate":0.3333,"cost":null,"track":true},{"group":"果醬・調味","name":"香草黑糖","owner":"儂蒂香草","mode":"寄售","price":150,"rate":0.3333,"cost":null,"track":true},{"group":"果醬・調味","name":"香草莢","owner":"儂蒂香草","mode":"寄售","price":150,"rate":0.3333,"cost":null,"track":true},{"group":"乾貨・伴手禮","name":"洛神乾","owner":"枻心福田","mode":"寄售","price":150,"rate":0.2,"cost":null,"track":true},{"group":"乾貨・伴手禮","name":"烏魚子","owner":"農食小站","mode":"自營","price":750,"rate":null,"cost":null,"track":true},{"group":"乾貨・伴手禮","name":"烏魚腱","owner":"農食小站","mode":"自營","price":750,"rate":null,"cost":null,"track":true},{"group":"乾貨・伴手禮","name":"高麗菜乾","owner":"善糧不二","mode":"寄售","price":150,"rate":0.6665,"cost":null,"track":true},{"group":"乾貨・伴手禮","name":"檸檬冷凍片","owner":"悠綠客","mode":"寄售","price":150,"rate":0.466667,"cost":null,"track":true},{"group":"乾貨・伴手禮","name":"羊乳片","owner":"皇佳羊","mode":"寄售","price":200,"rate":0.3,"cost":null,"track":true},{"group":"乾貨・伴手禮","name":"冷凍藥膳羊肉爐","owner":"皇佳羊","mode":"寄售","price":800,"rate":0.3,"cost":null,"track":true},{"group":"寵物","name":"果乾系列","owner":"島牧拾草","mode":"寄售","price":120,"rate":0.2,"cost":null,"track":true},{"group":"寵物","name":"探索包系列","owner":"島牧拾草","mode":"寄售","price":180,"rate":0.2,"cost":null,"track":true},{"group":"寵物","name":"磨牙系列","owner":"島牧拾草","mode":"寄售","price":180,"rate":0.2,"cost":null,"track":true},{"group":"生活用品","name":"米糠皂","owner":"枻心福田","mode":"寄售","price":250,"rate":0.2,"cost":null,"track":true},{"group":"生活用品","name":"環保袋","owner":"善糧不二","mode":"寄售","price":480,"rate":0.8333,"cost":null,"track":true},{"group":"生活用品","name":"貼紙","owner":"島牧拾草","mode":"寄售","price":40,"rate":0.2,"cost":null,"track":true},{"group":"折扣","name":"折扣5元","owner":"農食小站","mode":"自營","price":-5,"rate":null,"cost":null,"track":false},{"group":"折扣","name":"折扣10元","owner":"農食小站","mode":"自營","price":-10,"rate":null,"cost":null,"track":false},{"group":"折扣","name":"大瓶蜂蜜9折","owner":"她取蜜","mode":"寄售","price":-70,"rate":0.25,"cost":null,"track":false},{"group":"折扣","name":"中瓶蜂蜜9折","owner":"她取蜜","mode":"寄售","price":-48,"rate":0.25,"cost":null,"track":false},{"group":"折扣","name":"150元蜂蜜產品9折","owner":"她取蜜","mode":"寄售","price":-15,"rate":0.25,"cost":null,"track":false},{"group":"折扣","name":"折扣20元","owner":"農食小站","mode":"自營","price":-20,"rate":null,"cost":null,"track":false},{"group":"折扣","name":"折扣50元","owner":"農食小站","mode":"自營","price":-50,"rate":null,"cost":null,"track":false},{"group":"折扣","name":"羊奶9折","owner":"農食小站","mode":"自營","price":-5,"rate":null,"cost":null,"track":false},{"group":"折扣","name":"羊乳片9折","owner":"農食小站","mode":"自營","price":-20,"rate":null,"cost":null,"track":false},{"group":"折扣","name":"羊肉爐9折","owner":"農食小站","mode":"自營","price":-80,"rate":null,"cost":null,"track":false}];
 
 /* ── 本機儲存（斷網時資料都先存在平板裡） ── */
 const store = {
@@ -146,7 +167,8 @@ const store = {
   get(k,d){ try{ const v=localStorage.getItem('hqm.'+k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
   set(k,v){ try{ localStorage.setItem('hqm.'+k,JSON.stringify(v)); return true; }catch(e){ toast('⚠ 平板儲存空間異常，請截圖告知'); return false; } }
 };
-const BACKEND = 'https://script.google.com/macros/s/AKfycbyKvmda03LxmzSfykhG7efObF-WhuJmaroAlUrECPpq-9ekyWO1QM2QQwR0UzA5Sib4/exec';   // 她取蜜版後台（她取蜜農食小站pos機後台 試算表）
+const BACKEND = 'https://script.google.com/macros/s/AKfycbyKvmda03LxmzSfykhG7efObF-WhuJmaroAlUrECPpq-9ekyWO1QM2QQwR0UzA5Sib4/exec';   // 農食小站後台（沿用原本的試算表與部署網址）
+const STORE = '農食小站';
 let cfg   = store.get('cfg',{url:BACKEND,key:'',device:'iPad'});
 let menu  = store.get('menu',DEFAULT_MENU);
 let queue = store.get('queue',[]);   // 還沒上傳的操作
@@ -323,7 +345,8 @@ function checkout(pay){
   const now=new Date(), d=ymd(now).replace(/-/g,'').slice(4);
   const orderId=`${cfg.device||'平板'}-${d}-${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}-${rid()}`;
   const lines=cart.map((c,i)=>({lineId:orderId+'-'+(i+1),group:c.group,name:c.name,owner:c.owner,mode:c.mode,
-    price:c.price,qty:c.qty,amount:lineAmount(c),rate:(c.rate===undefined||c.rate===null||c.rate==='')?null:c.rate}));  // null＝寄售抽成待定
+    price:c.price,qty:c.qty,amount:lineAmount(c),rate:(c.rate===undefined||c.rate===null||c.rate==='')?null:c.rate,  // null＝寄售抽成待定
+    cost:(c.cost===undefined||c.cost===null||c.cost==='')?null:c.cost}));
   const op={op:'sale',opId:orderId,orderId,ts:now.getTime(),device:cfg.device,pay,lines};
   log.push({...op,total:cartTotal(),void:false});
   pruneLog();
@@ -352,11 +375,13 @@ $('#btnToday').onclick=()=>{
   const ok=list.filter(o=>!o.void), byPay={}, byOwner={};
   ok.forEach(o=>{ byPay[o.pay]=(byPay[o.pay]||0)+o.total; o.lines.forEach(l=>byOwner[l.owner]=(byOwner[l.owner]||0)+l.amount); });
   const sum=ok.reduce((a,o)=>a+o.total,0);
-  openModal(`<h2>今日紀錄 ${today}</h2><p class="hint">這台平板的紀錄（${ok.length} 筆）。正式分帳請看試算表「分帳查詢」。</p>
+  openModal(`<h2>今日紀錄 ${today}</h2><p class="hint">這台平板的紀錄。正式報表請看試算表「月報」「週報」。</p>
+    <div class="kv"><div><small>今日營收</small><b>${money(sum)}</b></div><div><small>來客數</small><b>${ok.length}</b></div>
+      <div><small>客單價</small><b>${ok.length?money(Math.round(sum/ok.length)):'—'}</b></div><div><small>已刪除</small><b>${list.length-ok.length}</b></div></div>
     <table><tr><th>付款方式</th><th class="n">金額</th></tr>
       ${['現金','LINE Pay','台灣Pay'].map(p=>`<tr><td>${p}</td><td class="n">${money(byPay[p]||0)}</td></tr>`).join('')}
       <tr><th>合計</th><th class="n">${money(sum)}</th></tr></table>
-    <p class="hint" style="margin-top:14px">各品牌賣出金額（還沒扣寄售抽成）</p>
+    <p class="hint" style="margin-top:14px">各品牌賣出金額（還沒扣寄售抽成；「${STORE}」＝小站自營）</p>
     <table>${Object.keys(byOwner).map(k=>`<tr><td>${esc(k)}</td><td class="n">${money(byOwner[k])}</td></tr>`).join('')||'<tr><td>—</td></tr>'}</table>
     <p class="hint" style="margin-top:14px">每筆明細（新的在上面）</p>
     ${list.slice().reverse().map(o=>`<div class="ord ${o.void?'void':''}"><div class="top"><span>${hm(new Date(o.ts))}・${o.pay}・${money(o.total)}</span>
@@ -368,6 +393,196 @@ $('#btnToday').onclick=()=>{
     confirmModal('刪除這筆？',`${hm(new Date(o.ts))}｜${o.pay}｜<b>${money(o.total)}</b><br>${orderSummary(o)}`,'刪除這筆',()=>voidOrder(o),true);
   });
 };
+
+/* ── 📦 進貨／支出（寄售補貨、鮮果進貨、自營進貨、營運支出、盤點／退貨） ──
+   每送出一次＝一張進貨單（op:'stock'），跟結帳一樣先存平板、有網路自動上傳；後台寫進「進貨支出紀錄」 */
+let slog = store.get('slog',[]);     // 本機進貨紀錄（給「最近紀錄」刪除用），只留最近 5 天
+function pruneSlog(){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-(LOG_DAYS-1));
+  const keep=slog.filter(o=>o.ts>=d.getTime()); if(keep.length!==slog.length){ slog=keep; store.set('slog',slog); } }
+pruneSlog();
+let invMap={}, invAt='';              // 後台算好的庫存（開進貨頁時抓一次；離線就沿用上次的）
+const EXPENSE_CATS=['房租','水電瓦斯','耗材包材','設備維修','行銷','雜支','其他'];
+const ST_MODES=['寄售補貨','鮮果進貨','自營進貨','營運支出','盤點／退貨','最近紀錄'];
+const stState={mode:'寄售補貨',vendor:null,item:null,cat:null,adj:'盤點',adjOwner:null};
+const num = v=>{ const s=String(v||'').trim(); if(s==='') return null; const n=Number(s); return isFinite(n)?n:NaN; };
+const trackedItems = owner=>{ const seen=new Set(); return menu.filter(m=>m.track&&m.price!==null&&m.price>0&&(!owner||m.owner===owner)&&!seen.has(m.name+'|'+m.owner)&&seen.add(m.name+'|'+m.owner)); };
+const consignVendors = ()=>[...new Set(menu.filter(m=>m.mode==='寄售'&&m.track).map(m=>m.owner))];
+const invText = k=>{ const v=invMap[k]; return v===undefined?'':'目前庫存 '+v; };
+const invOf = m=>`<span data-inv="${esc(m.name+'|'+m.owner)}">${invText(m.name+'|'+m.owner)}</span>`;
+const invHint = ()=>invAt?'庫存數字更新於 '+invAt+'（不含還沒上傳的）':'庫存數字要連上網路才看得到';
+
+async function loadInv(){
+  if(!cfg.url||!cfg.key) return;
+  try{ const r=await call('GET',{action:'inv',key:cfg.key}); if(!r.ok) return;
+    invMap={}; (r.inv||[]).forEach(x=>invMap[x.name+'|'+x.owner]=x.qty); invAt=hm(new Date());
+    // 進貨頁還開著：只更新庫存小字，不重畫（才不會把正在打的數字洗掉）
+    document.querySelectorAll('[data-inv]').forEach(s=>s.textContent=invText(s.dataset.inv));
+    const h=$('#invHint'); if(h) h.textContent=invHint();
+  }catch(e){}
+}
+$('#btnStock').onclick=()=>{ stockPage(); loadInv(); };
+
+function stockPage(mode){
+  if(mode) stState.mode=mode;
+  const m=stState.mode;
+  openModal(`<div style="display:flex;align-items:center;gap:12px"><h2 style="margin:0">📦 進貨／支出</h2>
+      <span class="hint" style="margin:0" id="invHint">${invHint()}</span></div>
+    <div class="seg">${ST_MODES.map(x=>`<button data-m="${x}" class="${x===m?'on':''}">${x}</button>`).join('')}</div>
+    <div class="stbody" id="stBody"></div>
+    <div class="stfoot"><button class="no" id="stClose">關閉</button>${m==='最近紀錄'?'':'<button class="ok" id="stOk">送出</button>'}</div>`);
+  $('#modal').classList.add('wide');
+  $('#modal').querySelector('.seg').onclick=e=>{ const b=e.target.closest('button'); if(b) stockPage(b.dataset.m); };
+  $('#stClose').onclick=()=>{ $('#modal').classList.remove('wide'); closeModal(); };
+  const body=$('#stBody');
+  if(m==='寄售補貨') stConsign(body);
+  else if(m==='鮮果進貨') stFruit(body);
+  else if(m==='自營進貨') stOwn(body);
+  else if(m==='營運支出') stExpense(body);
+  else if(m==='盤點／退貨') stAdjust(body);
+  else stRecent(body);
+}
+// 其他彈窗（確認、設定…）共用同一個 #modal，打開前先拿掉進貨頁的寬版樣式
+const _openModal=openModal; openModal=function(html){ $('#modal').classList.remove('wide'); _openModal(html); };
+
+/* 品項清單＋每列一個數量格（−／＋ 或直接打字）。blank＝這列不送出 */
+function qtyRows(items,sub){
+  return items.map((m,i)=>`<div class="srow"><span class="nm">${esc(m.name)}<small>${sub(m)}</small></span><span></span>
+    <span class="step"><button class="qb" data-dn="${i}">−</button><input data-q="${i}" inputmode="numeric" placeholder="—" autocomplete="off"><button class="qb" data-up="${i}">＋</button></span></div>`).join('');
+}
+function bindSteps(body){
+  body.onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
+    const i=b.dataset.up??b.dataset.dn; if(i===undefined) return;
+    const inp=body.querySelector(`input[data-q="${i}"]`); const v=num(inp.value)||0;
+    inp.value=Math.max(0,v+(b.dataset.up!==undefined?1:-1)); };
+}
+function readQty(body,items){
+  const out=[]; let bad=false;
+  items.forEach((m,i)=>{ const v=num(body.querySelector(`input[data-q="${i}"]`).value);
+    if(v===null) return; if(isNaN(v)||v<0||!Number.isInteger(v)) bad=true; else out.push({m,q:v}); });
+  return bad?null:out;
+}
+function chipRow(list,cur,attr){ return `<div class="chips">${list.map(x=>`<button data-${attr}="${esc(x)}" class="${x===cur?'on':''}">${esc(x)}</button>`).join('')}</div>`; }
+
+function stConsign(body){
+  const vs=consignVendors(); if(!vs.includes(stState.vendor)) stState.vendor=vs[0]||null;
+  const items=trackedItems(stState.vendor);
+  body.innerHTML=`<p class="hint">廠商送貨來時用。選廠商 → 填這次送來的數量（沒送的留空白）。寄售不用付錢，月底才結貨款。</p>
+    ${chipRow(vs,stState.vendor,'v')}${items.length?qtyRows(items,invOf):'<p class="empty">這家廠商沒有「庫存管理」打勾的品項</p>'}
+    <label class="f">備註（可不填）</label><input class="t" id="stNote" maxlength="60" autocomplete="off">`;
+  const chips=body.querySelector('.chips'); bindSteps(body); chips.onclick=e=>{ e.stopPropagation(); const b=e.target.closest('[data-v]'); if(b){ stState.vendor=b.dataset.v; stockPage(); } };
+  $('#stOk').onclick=()=>{
+    const q=readQty(body,items); if(!q) return toast('數量要是 0 以上的整數');
+    const lines=q.filter(x=>x.q>0).map(x=>({name:x.m.name,owner:x.m.owner,qty:x.q,unit:'個',note:$('#stNote').value.trim()}));
+    if(!lines.length) return toast('請至少填一個品項的數量');
+    submitStock('寄售補貨',lines,`${stState.vendor}：`+lines.map(l=>l.name+' ×'+l.qty).join('、'));
+  };
+}
+
+function stFruit(body){
+  const fruits=[...new Set(menu.filter(m=>m.price===null).map(m=>m.name))];
+  if(stState.item&&!fruits.includes(stState.item)&&stState.item!=='其他') stState.item=null;
+  body.innerHTML=`<p class="hint">鮮果進貨用。系統會算每一批賣了多少、賺多少（試算表「庫存」分頁下方）。</p>
+    ${chipRow(fruits.concat(['其他']),stState.item,'f')}
+    <div class="frm">${stState.item==='其他'?'<div class="full"><label class="f">品名</label><input class="t" id="fName" maxlength="20" autocomplete="off"></div>':''}
+      <div><label class="f">斤數</label><input class="t" id="fKg" inputmode="decimal" autocomplete="off"></div>
+      <div><label class="f">進貨金額（元）</label><input class="t" id="fAmt" inputmode="numeric" autocomplete="off"></div>
+      <div class="full"><label class="f">供應商／備註（可不填）</label><input class="t" id="stNote" maxlength="60" autocomplete="off"></div></div>`;
+  body.querySelector('.chips').onclick=e=>{ const b=e.target.closest('[data-f]'); if(b){ stState.item=b.dataset.f; stockPage(); } };
+  $('#stOk').onclick=()=>{
+    const name=stState.item==='其他'?($('#fName').value||'').trim():stState.item;
+    const kg=num($('#fKg').value), amt=num($('#fAmt').value);
+    if(!name) return toast('請選擇或輸入品名');
+    if(!(kg>0)) return toast('請輸入斤數');
+    if(!(amt>=0)||amt===null) return toast('請輸入進貨金額');
+    submitStock('鮮果進貨',[{name,owner:STORE,qty:kg,unit:'斤',amount:amt,note:$('#stNote').value.trim()}],`${name} ${kg} 斤｜${money(amt)}`);
+  };
+}
+
+function stOwn(body){
+  const own=trackedItems(STORE).map(m=>m.name);
+  body.innerHTML=`<p class="hint">小站自己花錢買來賣、或做飲料輕食用的東西（鮮奶、礦泉水、食材…）。點下面的品項會同時增加庫存；其他東西直接打品名。</p>
+    ${chipRow(own,stState.item,'o')}
+    <div class="frm"><div class="full"><label class="f">品名</label><input class="t" id="oName" maxlength="30" autocomplete="off" value="${esc(own.includes(stState.item)?stState.item:'')}"></div>
+      <div><label class="f">數量（可不填）</label><input class="t" id="oQty" inputmode="decimal" autocomplete="off"></div>
+      <div><label class="f">單位</label><input class="t" id="oUnit" maxlength="6" autocomplete="off" value="個"></div>
+      <div><label class="f">進貨金額（元）</label><input class="t" id="oAmt" inputmode="numeric" autocomplete="off"></div>
+      <div><label class="f">廠商／備註（可不填）</label><input class="t" id="stNote" maxlength="60" autocomplete="off"></div></div>`;
+  body.querySelector('.chips').onclick=e=>{ const b=e.target.closest('[data-o]'); if(b){ stState.item=b.dataset.o; $('#oName').value=b.dataset.o;
+    body.querySelectorAll('[data-o]').forEach(x=>x.classList.toggle('on',x===b)); } };
+  $('#stOk').onclick=()=>{
+    const name=$('#oName').value.trim(), qty=num($('#oQty').value), amt=num($('#oAmt').value);
+    if(!name) return toast('請輸入品名');
+    if(qty!==null&&!(qty>0)) return toast('數量要大於 0（或留空白）');
+    if(amt===null||!(amt>=0)) return toast('請輸入進貨金額');
+    const tracked=own.includes(name);
+    submitStock('自營進貨',[{name,owner:tracked?STORE:'',qty:qty===null?'':qty,unit:$('#oUnit').value.trim(),amount:amt,note:$('#stNote').value.trim()}],
+      `${name}${qty?' ×'+qty:''}｜${money(amt)}`);
+  };
+}
+
+function stExpense(body){
+  body.innerHTML=`<p class="hint">小站的營運花費。</p>
+    <div class="warn">⚠ 店長報酬（黃音）和試算表「參數設定」裡的固定月費（例如房租），每個月會自動扣，<b>不要在這裡重複輸入</b>。</div>
+    ${chipRow(EXPENSE_CATS,stState.cat,'c')}
+    <div class="frm"><div><label class="f">金額（元）</label><input class="t" id="eAmt" inputmode="numeric" autocomplete="off"></div>
+      <div><label class="f">說明（例如：紙杯 1 箱）</label><input class="t" id="eNote" maxlength="60" autocomplete="off"></div></div>`;
+  body.querySelector('.chips').onclick=e=>{ const b=e.target.closest('[data-c]'); if(b){ stState.cat=b.dataset.c; body.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('on',x===b)); } };
+  $('#stOk').onclick=()=>{
+    const amt=num($('#eAmt').value), note=$('#eNote').value.trim();
+    if(!stState.cat) return toast('請選擇支出分類');
+    if(!(amt>0)) return toast('請輸入金額');
+    if(!note) return toast('請寫一下說明，月底對帳才知道是什麼');
+    submitStock('營運支出',[{name:note,owner:'',amount:amt,cat:stState.cat,note}],`${stState.cat}：${note}｜${money(amt)}`);
+  };
+}
+
+function stAdjust(body){
+  const owners=[...new Set(trackedItems().map(m=>m.owner))];
+  if(!owners.includes(stState.adjOwner)) stState.adjOwner=owners[0]||null;
+  const items=trackedItems(stState.adjOwner), k=stState.adj;
+  const tip={'盤點':'填「實際點到的數量」（沒點的留空白）。送出後，庫存從這個數字重新開始算。開幕前請每個品項都盤點一次。',
+    '退回廠商':'把貨退還給廠商：填退回的數量。','損耗':'壞掉、過期、試吃送掉的：填減少的數量。'}[k];
+  body.innerHTML=`${chipRow(['盤點','退回廠商','損耗'],k,'k')}<p class="hint">${tip}</p>${chipRow(owners,stState.adjOwner,'w')}
+    ${items.length?qtyRows(items,invOf):'<p class="empty">沒有品項</p>'}
+    <label class="f">備註（可不填，例如：月底盤點、過期）</label><input class="t" id="stNote" maxlength="60" autocomplete="off">`;
+  bindSteps(body);
+  body.querySelectorAll('.chips').forEach(c=>c.onclick=e=>{ e.stopPropagation(); const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.k) stState.adj=b.dataset.k; if(b.dataset.w) stState.adjOwner=b.dataset.w; stockPage(); });
+  $('#stOk').onclick=()=>{
+    const q=readQty(body,items); if(!q) return toast('數量要是 0 以上的整數');
+    const lines=q.filter(x=>k==='盤點'||x.q>0).map(x=>({name:x.m.name,owner:x.m.owner,qty:x.q,unit:'個',note:$('#stNote').value.trim()}));
+    if(!lines.length) return toast('請至少填一個品項的數量');
+    submitStock(k,lines,`${stState.adjOwner}：`+lines.map(l=>l.name+(k==='盤點'?' 點到 ':' −')+l.qty).join('、'));
+  };
+}
+
+function stRecent(body){
+  const list=slog.slice().reverse();
+  body.innerHTML=`<p class="hint">這台平板最近 ${LOG_DAYS} 天的進貨／支出紀錄。打錯了就刪除再重新輸入（試算表會保留刪除紀錄）。</p>
+    ${list.map(o=>`<div class="ord ${o.void?'void':''}"><div class="top"><span>${ymd(new Date(o.ts)).slice(5)} ${hm(new Date(o.ts))}・${o.kind}${o.amount?'・'+money(o.amount):''}</span>
+      ${o.void?'<span>已刪除</span>':`<button data-sv="${esc(o.opId)}">刪除</button>`}</div>${esc(o.summary)}</div>`).join('')||'<p class="empty">還沒有紀錄</p>'}`;
+  body.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>{
+    const o=slog.find(x=>x.opId===b.dataset.sv); if(!o) return;
+    confirmModal('刪除這筆進貨紀錄？',`${hm(new Date(o.ts))}｜${o.kind}<br>${esc(o.summary)}`,'刪除',()=>{
+      o.void=true; queue.push({op:'voidStock',opId:'void-'+o.opId,orderId:o.opId,ts:Date.now()});
+      store.set('slog',slog); store.set('queue',queue); sync(); toast('已刪除'); stockPage('最近紀錄'); },true);
+  });
+}
+
+function submitStock(kind,lines,summary){
+  const now=new Date(), d=ymd(now).replace(/-/g,'').slice(4);
+  const opId=`K-${cfg.device||'平板'}-${d}-${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}-${rid()}`;
+  const op={op:'stock',opId,ts:now.getTime(),device:cfg.device,kind,lines:lines.map((l,i)=>({lineId:opId+'-'+(i+1),...l}))};
+  const amount=lines.reduce((a,l)=>a+(Number(l.amount)||0),0);
+  // 不跳確認框（按取消會把整張表單清掉）；直接記錄，打錯就到「最近紀錄」刪除
+  queue.push(op); slog.push({opId,ts:op.ts,kind,amount,summary,void:false}); pruneSlog();
+  if(!store.set('queue',queue)||!store.set('slog',slog)){ queue.pop(); slog.pop(); return; }
+  // 本機先把庫存數字更新，畫面才會馬上反映（之後以後台重算的為準）
+  lines.forEach(l=>{ const k=l.name+'|'+l.owner; if(invMap[k]===undefined) return;
+    if(kind==='盤點') invMap[k]=l.qty; else if(kind==='寄售補貨'||kind==='自營進貨') invMap[k]+=Number(l.qty)||0;
+    else if(kind==='退回廠商'||kind==='損耗') invMap[k]-=Number(l.qty)||0; });
+  toast('✔ 已記錄 '+kind+'：'+summary.slice(0,40)); sync(); stockPage();
+}
 
 /* ── 設定 ── */
 $('#btnSet').onclick=()=>{
@@ -388,7 +603,7 @@ $('#btnSet').onclick=()=>{
 
 /* ── 連線 ── */
 async function call(method,params,body){
-  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),20000);
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),45000);   // 後台寫入後要重算報表，給久一點；逾時也沒關係，下次重傳不會重複記帳
   try{
     const url=cfg.url+(params?'?'+new URLSearchParams(params):'');
     const r=await fetch(url,{method,signal:ctl.signal,redirect:'follow',
