@@ -382,7 +382,7 @@ $('#btnToday').onclick=()=>{
       ${['現金','LINE Pay','台灣Pay'].map(p=>`<tr><td>${p}</td><td class="n">${money(byPay[p]||0)}</td></tr>`).join('')}
       <tr><th>合計</th><th class="n">${money(sum)}</th></tr></table>
     ${(()=>{ const t=slog.filter(o=>!o.void&&o.kind==='調貨'&&ymd(new Date(o.ts))===today).reduce((a,o)=>a+(o.amount||0),0);
-      return t?`<p class="hint" style="margin-top:10px">＋ 菜轎調貨收現 <b>${money(t)}</b>（不算營收；收銀台現金應有：${money((byPay['現金']||0)+t)}，未扣當天用現金付的進貨支出）</p>`:''; })()}
+      return t?`<p class="hint" style="margin-top:10px">＋ 調貨收現 <b>${money(t)}</b>（不算營收；收銀台現金應有：${money((byPay['現金']||0)+t)}，未扣當天用現金付的進貨支出）</p>`:''; })()}
     <p class="hint" style="margin-top:14px">各品牌賣出金額（還沒扣寄售抽成；「${STORE}」＝小站自營）</p>
     <table>${Object.keys(byOwner).map(k=>`<tr><td>${esc(k)}</td><td class="n">${money(byOwner[k])}</td></tr>`).join('')||'<tr><td>—</td></tr>'}</table>
     <p class="hint" style="margin-top:14px">每筆明細（新的在上面）</p>
@@ -481,31 +481,35 @@ function stConsign(body){
   };
 }
 
-/* 菜轎調貨：菜轎把寄售商品調走，當場付現「廠商那份」＝售價×(1−抽成)；小站不賺抽成，月底照常轉付廠商。
-   菜轎自己的貨不在這裡（拿回去請用「盤點／退貨 → 退回廠商」）；抽成還沒談好的品項算不出貨款，也不列 */
-const TRANSFER_TO='菜轎';
+/* 調貨：菜轎或她取蜜把（別家的）寄售商品調走，當場付現「廠商那份」＝售價×(1−抽成)；小站不賺抽成，月底照常轉付廠商。
+   自己的貨不在這裡（拿回去請用「盤點／退貨 → 退回廠商」）；抽成還沒談好的品項算不出貨款，也不列 */
+const TRANSFER_TO=['菜轎','她取蜜'];
 const unitPay = m=>Math.round(m.price*(1-m.rate)*100)/100;
 function stTransfer(body){
-  const ok=m=>m.mode==='寄售'&&m.owner!==TRANSFER_TO&&typeof m.rate==='number';
+  if(!TRANSFER_TO.includes(stState.tto)) stState.tto=TRANSFER_TO[0];
+  const who=stState.tto;
+  const ok=m=>m.mode==='寄售'&&m.owner!==who&&typeof m.rate==='number';
   const vs=[...new Set(trackedItems().filter(ok).map(m=>m.owner))];
   if(!vs.includes(stState.tvendor)) stState.tvendor=vs[0]||null;
   const items=trackedItems(stState.tvendor).filter(ok);
-  body.innerHTML=`<p class="hint">菜轎來調貨時用。選廠商 → 填調走的數量 → 送出。菜轎<b>當場付現金</b>「廠商那份」，放進收銀台；月底由小站一起付給廠商。</p>
-    ${chipRow(vs,stState.tvendor,'v')}<div class="warn" id="tTotal" style="font-size:18px;position:sticky;top:0;z-index:1">菜轎要付：$0</div>
-    ${items.length?qtyRows(items,m=>`售價 ${m.price}｜菜轎付 ${unitPay(m)}　${invOf(m)}`):'<p class="empty">沒有可調貨的品項</p>'}
+  body.innerHTML=`<p class="hint">誰來調貨？先選調貨對象 → 選廠商 → 填調走的數量 → 送出。對方<b>當場付現金</b>「廠商那份」，放進收銀台；月底由小站一起付給廠商。</p>
+    <div class="chips" data-row="who">${TRANSFER_TO.map(x=>`<button data-who="${esc(x)}" class="${x===who?'on':''}">調貨對象：${esc(x)}</button>`).join('')}</div>
+    ${chipRow(vs,stState.tvendor,'v')}<div class="warn" id="tTotal" style="font-size:18px;position:sticky;top:0;z-index:1">${esc(who)}要付：$0</div>
+    ${items.length?qtyRows(items,m=>`售價 ${m.price}｜${esc(who)}付 ${unitPay(m)}　${invOf(m)}`):'<p class="empty">沒有可調貨的品項</p>'}
     <label class="f">備註（可不填）</label><input class="t" id="stNote" maxlength="60" autocomplete="off">`;
   const total=()=>{ const q=readQty(body,items); return q?q.reduce((a,x)=>a+Math.round(x.q*unitPay(x.m)),0):null; };
-  const show=()=>{ const t=total(); $('#tTotal').innerHTML=t===null?'數量要是 0 以上的整數':`菜轎要付：<b>${money(t)}</b>（現金）`; };
+  const show=()=>{ const t=total(); $('#tTotal').innerHTML=t===null?'數量要是 0 以上的整數':`${esc(who)}要付：<b>${money(t)}</b>（現金）`; };
   bindSteps(body); const _c=body.onclick; body.onclick=e=>{ _c(e); show(); }; body.oninput=show;
-  body.querySelector('.chips').onclick=e=>{ e.stopPropagation(); const b=e.target.closest('[data-v]'); if(b){ stState.tvendor=b.dataset.v; stockPage(); } };
+  body.querySelectorAll('.chips').forEach(c=>c.onclick=e=>{ e.stopPropagation(); const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.who){ stState.tto=b.dataset.who; } if(b.dataset.v){ stState.tvendor=b.dataset.v; } stockPage(); });
   $('#stOk').onclick=()=>{
     const q=readQty(body,items); if(!q) return toast('數量要是 0 以上的整數');
     const note=$('#stNote').value.trim();
-    const lines=q.filter(x=>x.q>0).map(x=>({name:x.m.name,owner:x.m.owner,qty:x.q,unit:'個',amount:Math.round(x.q*unitPay(x.m)),
-      note:`${TRANSFER_TO}調貨｜售價${x.m.price}×(1−${Math.round(x.m.rate*10000)/100}%)`+(note?'｜'+note:'')}));
+    const lines=q.filter(x=>x.q>0).map(x=>({name:x.m.name,owner:x.m.owner,qty:x.q,unit:'個',amount:Math.round(x.q*unitPay(x.m)),cat:who,
+      note:`${who}調貨｜售價${x.m.price}×(1−${Math.round(x.m.rate*10000)/100}%)`+(note?'｜'+note:'')}));
     if(!lines.length) return toast('請至少填一個品項的數量');
     const sum=lines.reduce((a,l)=>a+l.amount,0);
-    submitStock('調貨',lines,`${TRANSFER_TO}調 ${stState.tvendor}：`+lines.map(l=>l.name+' ×'+l.qty).join('、')+`｜收現 ${money(sum)}`);
+    submitStock('調貨',lines,`${who}調 ${stState.tvendor}：`+lines.map(l=>l.name+' ×'+l.qty).join('、')+`｜收現 ${money(sum)}`);
   };
 }
 
